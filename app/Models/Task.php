@@ -27,8 +27,8 @@ class Task extends Model
         'uuid',
         'title',
         'description',
-        'status',       // boolean (activa/inactiva)
-        'task_status',  // enum (pending, in_progress, done)
+        'status',
+        'task_status',
         'user_creator',
         'user_assigned',
     ];

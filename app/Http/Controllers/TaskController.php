@@ -20,6 +20,7 @@ class TaskController extends Controller
         try {
             $status      = request('status');
             $taskStatus  = request('task_status');
+            $userAssigned  = request('user_assigned');
 
             $query = Task::with(['creator', 'assigned'])
                 ->orderBy('created_at', 'desc')
@@ -31,6 +32,10 @@ class TaskController extends Controller
 
             if ($taskStatus) {
                 $query->where('task_status', $taskStatus);
+            }
+
+            if ($userAssigned) {
+                $query->where('user_assigned', $userAssigned);
             }
 
             $tasks = $query->get();
