@@ -21,13 +21,14 @@ class UpdateUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        $userId = $this->route('id');
+        $userId = auth()->id();
 
         return [
             'name'       => 'sometimes|required|string|max:255',
             'last_name'  => 'sometimes|required|string|max:255',
             'email'      => 'sometimes|required|email|unique:users,email,' . $userId,
             'password'   => 'sometimes|nullable|string|min:6',
+            'role'      => 'sometimes|required|in:admin,user',
             'status'     => 'sometimes|required|boolean',
         ];
     }

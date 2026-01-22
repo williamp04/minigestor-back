@@ -5,26 +5,25 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
+use App\Models\User; // ✅ IMPORT CRÍTICO
 
 class Task extends Model
 {
     use HasFactory;
 
-    protected static function boot() {
-        parent::boot();
-        static::creating(function ($model) {
-            $model->uuid = (string) Str::uuid();
+    protected static function booted()
+    {
+        static::creating(function ($task) {
+            $task->uuid = (string) Str::uuid();
+            $task->task_status ??= self::TASK_STATUS_PENDING;
         });
     }
 
-    public const TASK_STATUS_PENDING     = 'pending';
+    public const TASK_STATUS_PENDING = 'pending';
     public const TASK_STATUS_IN_PROGRESS = 'in_progress';
-    public const TASK_STATUS_DONE        = 'done';
-
-    protected $table = 'tasks';
+    public const TASK_STATUS_DONE = 'done';
 
     protected $fillable = [
-        'uuid',
         'title',
         'description',
         'status',
@@ -34,21 +33,14 @@ class Task extends Model
     ];
 
     protected $casts = [
-        'status'      => 'boolean',
-        'task_status' => 'string',
+        'status' => 'boolean',
     ];
 
-    /**
-     * Usuario que creó la tarea.
-     */
     public function creator()
     {
         return $this->belongsTo(User::class, 'user_creator');
     }
 
-    /**
-     * Usuario asignado a la tarea.
-     */
     public function assigned()
     {
         return $this->belongsTo(User::class, 'user_assigned');

@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -13,19 +12,25 @@ return new class extends Migration
             $table->id();
             $table->uuid('uuid')->unique();
             $table->string('title');
-            $table->string('description');
-            $table->boolean('status')->default(1);
+            $table->text('description');
+            $table->boolean('status')->default(true);
             $table->enum('task_status', ['pending', 'in_progress', 'done'])->default('pending');
-            $table->foreignId('user_creator')->constrained('users');
-            $table->foreignId('user_assigned')->constrained('users');
+
+            $table->foreignId('user_creator')
+                ->constrained('users')
+                ->cascadeOnDelete();
+
+            $table->foreignId('user_assigned')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
+
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        DB::statement('SET FOREIGN_KEY_CHECKS = 0');
         Schema::dropIfExists('tasks');
-        DB::statement('SET FOREIGN_KEY_CHECKS = 1');
     }
 };

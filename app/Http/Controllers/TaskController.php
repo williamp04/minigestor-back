@@ -6,138 +6,79 @@ use App\Http\Requests\Task\SaveTaskRequest;
 use App\Http\Requests\Task\UpdateTaskRequest;
 use App\Models\Task;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
-use Exception;
+use Throwable;
 
 class TaskController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     * GET /tasks
-     */
     public function index()
     {
         try {
-            $status      = request('status');
-            $taskStatus  = request('task_status');
-            $userAssigned  = request('user_assigned');
+            $user = Auth::user();
 
             $query = Task::with(['creator', 'assigned'])
-                ->orderBy('created_at', 'desc')
-                ->where('status', 1);
+                ->where('status', true)
+                ->orderByDesc('created_at');
 
-            if (!is_null($status)) {
-                $query->where('status', (bool) $status);
+            // Si no es admin → solo tareas asignadas
+            if ($user->role !== 'admin') {
+                $query->where('user_assigned', $user->id);
             }
 
-            if ($taskStatus) {
-                $query->where('task_status', $taskStatus);
-            }
+            return response()->json($query->get());
 
-            if ($userAssigned) {
-                $query->where('user_assigned', $userAssigned);
-            }
-
-            $tasks = $query->get();
-
-            return response()->json($tasks);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             return response()->json([
-                'message'    => 'Error al obtener la lista de tareas.',
-                'error'      => $e->getMessage(),
+                'message' => 'Error al obtener tareas',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
 
-
-    /**
-     * Store a newly created resource in storage.
-     * POST /tasks
-     */
     public function store(SaveTaskRequest $request)
     {
         try {
-            $validated = $request->validated();
+            $user = Auth::user();
+            $data = $request->validated();
 
             $task = Task::create([
-                'uuid'          => Str::uuid(),
-                'title'         => $validated['title'],
-                'description'   => $validated['description'],
-                'status'        => $validated['status'] ?? true,
-                'task_status'   => $validated['task_status'] ?? Task::TASK_STATUS_PENDING,
-                'user_creator'  => Auth::id(),
-                'user_assigned' => $validated['user_assigned'],
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'task_status' => $data['task_status'] ?? Task::TASK_STATUS_PENDING,
+                'status' => true,
+                'user_creator' => $user->id,
+                'user_assigned' => $user->role === 'admin'
+                    ? ($data['user_assigned'] ?? null)
+                    : $user->id,
             ]);
 
             $task->load(['creator', 'assigned']);
 
             return response()->json($task, 201);
-        } catch (Exception $e) {
+
+        } catch (Throwable $e) {
             return response()->json([
-                'message'    => 'Error al crear la tarea.',
-                'error'      => $e->getMessage(),
+                'message' => 'Error al crear la tarea',
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
 
-    /**
-     * Display the specified resource.
-     * GET /tasks/{task}
-     */
     public function show(Task $task)
     {
-        try {
-            $task->load(['creator', 'assigned']);
-
-            return response()->json($task);
-        } catch (Exception $e) {
-            return response()->json([
-                'message'    => 'Error al obtener la tarea.',
-                'error'      => $e->getMessage(),
-            ], 500);
-        }
+        $task->load(['creator', 'assigned']);
+        return response()->json($task);
     }
 
-    /**
-     * Update the specified resource in storage.
-     * PUT /tasks/{task}
-     */
     public function update(UpdateTaskRequest $request, Task $task)
     {
-        try {
-            $validated = $request->validated();
-
-            $task->update($validated);
-            $task->load(['creator', 'assigned']);
-
-            return response()->json($task);
-        } catch (Exception $e) {
-            return response()->json([
-                'message'    => 'Error al actualizar la tarea.',
-                'error'      => $e->getMessage(),
-            ], 500);
-        }
+        $task->update($request->validated());
+        $task->load(['creator', 'assigned']);
+        return response()->json($task);
     }
 
-    /**
-     * Remove the specified resource from storage (soft delete).
-     * DELETE /tasks/{task}
-     */
     public function destroy(Task $task)
     {
-        try {
-            $task->status = 0;
-            $task->save();
-
-            return response()->json([
-                'message' => 'Task deleted successfully',
-                'task'    => $task,
-            ], 200);
-        } catch (Exception $e) {
-            return response()->json([
-                'message'    => 'Error al eliminar la tarea.',
-                'error'      => $e->getMessage(),
-            ], 500);
-        }
+        $task->update(['status' => false]);
+        return response()->json(['message' => 'Tarea eliminada']);
     }
 }

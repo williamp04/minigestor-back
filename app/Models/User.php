@@ -47,6 +47,10 @@ class User extends Authenticatable
         'role'              => 'string',
     ];
 
+    public function getRoutekeyName()
+    {
+        return 'uuid';
+    }
     public function tasksCreated()
     {
         return $this->hasMany(Task::class, 'user_creator');
